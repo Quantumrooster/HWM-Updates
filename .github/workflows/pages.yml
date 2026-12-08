@@ -20,11 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout public feed
         uses: actions/checkout@v4
@@ -70,6 +67,18 @@ jobs:
         with:
           path: _site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Artifact upload finalization can precede visibility in the Pages artifact
+      # catalog. A separate deploy job can also be retried without re-uploading
+      # another artifact with the same name into this workflow run.
+      - name: Allow artifact catalog to settle
+        run: sleep 15
       - name: Deploy Pages
         id: deployment
         uses: actions/deploy-pages@v4
