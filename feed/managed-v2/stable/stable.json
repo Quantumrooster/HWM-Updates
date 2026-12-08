@@ -1,43 +1,43 @@
 {
   "schemaVersion": 1,
   "channel": "stable",
-  "releaseVersion": "0.2.5.48",
-  "sourceCommit": "64bfc5b5c005e1c3e5ce732d78f1dbc04cf67f8c",
-  "publishedUtc": "2026-10-28T20:17:59.7854587+00:00",
+  "releaseVersion": "0.2.5.49",
+  "sourceCommit": "56c80bc87072c8405cd71383fc361014501fc723",
+  "publishedUtc": "2026-12-08T19:16:52.1347782+00:00",
   "urgent": false,
   "allowDowngrade": false,
   "minimumUpdaterVersion": "0.1.5.0",
-  "releaseNotes": "Chrome background patching on native x64 Windows via Google updater. Six-hour checks, persistent job/schedule state, policy deferral and heartbeat outcome reporting. Browser relaunch is verified before a staged update is considered applied. Service 0.2.5.34; existing tray 1.0.0.23 and updater catalog retained. No Office, Edge or Windows update actions added. ARM64 remains on its previous validated release.",
+  "releaseNotes": "Fixes the immediate Windows sign-out warning when selecting Tonight or a future restart time. Preserves the existing prompt and 6 PM Tonight rule. Durable scheduling, five-minute warning, no missed-time catch-up, and restart audit/status. Service 0.2.5.35 and tray 1.0.0.26; existing Chrome patching, updater catalog and legacy bridge retained. Update installation does not request a Windows reboot.",
   "components": {
-    "hwmServiceVersion": "0.2.5.34",
-    "hwmTrayVersion": "1.0.0.23",
+    "hwmServiceVersion": "0.2.5.35",
+    "hwmTrayVersion": "1.0.0.26",
     "hcsAutomationVersion": ""
   },
   "package": {
-    "url": "https://quantumrooster.github.io/HWM-Updates/managed-v2/stable/Headline-HWM-0.2.5.48.zip",
-    "sha256": "10FA7305DBE6A11865719AD0B8E64A785CCCAD658C284B1D1826194C5458FDE6",
-    "sizeBytes": 99458631
+    "url": "https://quantumrooster.github.io/HWM-Updates/managed-v2/stable/Headline-HWM-0.2.5.49.zip",
+    "sha256": "171F66134A94496BBDA54C55140ABE49D5FC3D3FA443CD722E33C6A857F9CEDA",
+    "sizeBytes": 99448741
   },
   "validation": {
     "passed": true,
-    "sourceCommit": "64bfc5b5c005e1c3e5ce732d78f1dbc04cf67f8c",
+    "sourceCommit": "56c80bc87072c8405cd71383fc361014501fc723",
     "supportedRuntimes": [
       "win-x64"
     ],
     "runUrls": [
-      "https://github.com/Quantumrooster/HWM/actions/runs/40761376885",
-      "https://github.com/Quantumrooster/HWM/actions/runs/40761430083",
-      "https://github.com/Quantumrooster/HWM/actions/runs/40761430071"
+      "https://github.com/Quantumrooster/HWM/actions/runs/48139677462"
     ],
     "canary": {
-      "localSystem": true,
-      "chromeBefore": "156.0.8078.48",
-      "chromeActiveAfter": "156.0.8078.74",
-      "stagedOutcomeVerified": true,
-      "activeOutcomeVerified": true,
-      "serviceSha256": "3458D60173D3A92F21F3E01F562F4D3CA67F0B83BD226B84BA26B605BAFD6B99",
-      "cloudHeartbeatAccepted": true,
-      "jobAndScheduleSurvivedServiceRestart": true
+      "machine": "HCSPC2025",
+      "actualWarningObserved": true,
+      "actualRestartVerified": true,
+      "rebootVerifiedAt": "2026-12-09T08:07:11.5+13:00",
+      "jobSurvivedServiceRestart": true,
+      "postBootServiceAndUpdaterHealthy": true
+    },
+    "components": {
+      "serviceSha256": "F42DB84B2E63A5A063877D517761A3C1DE702FD905BF6F8E837E10590135A01C",
+      "traySha256": "2CD476FD81BAF922729AD85BC2B576AC9D014B368C6ACF31F1AE8F146E09E7B8"
     }
   }
 }
