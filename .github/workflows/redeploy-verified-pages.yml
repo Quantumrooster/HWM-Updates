@@ -58,10 +58,10 @@ jobs:
             const artifact = matches[0];
             if (!artifact.size_in_bytes || artifact.size_in_bytes >= 10 * 1024 * 1024 * 1024) throw new Error('Invalid or unsupported artifact size.');
             core.info(`Reusing validated artifact ${artifact.id}, source ${expectedSha}, bytes ${artifact.size_in_bytes}. No rebuild or content changes.`);
-            // Artifact provenance and deployment identity are separate. Reusing
-            // a cancelled build version can leave a retry tied to stale state.
-            const buildVersion = require('crypto').createHash('sha256')
-              .update(`${expectedSha}:${context.runId}:${context.runAttempt}`).digest('hex').slice(0, 40);
+            // Use the real dispatch commit for Pages and its OIDC identity;
+            // the separately checked artifact source SHA remains unchanged.
+            const buildVersion = context.sha;
+            if (!/^[a-f0-9]{40}$/.test(buildVersion)) throw new Error('Invalid dispatch commit.');
             core.info(`Requesting publishing identity for fresh deployment ${buildVersion}.`);
             const idToken = await core.getIDToken();
             core.setSecret(idToken);
