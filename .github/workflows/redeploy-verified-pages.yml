@@ -1,0 +1,95 @@
+name: Redeploy verified Pages artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: Existing successful Pages build run ID
+        required: true
+        type: string
+      expected_source_sha:
+        description: Exact source commit of the previously validated artifact
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: hwm-pages
+  cancel-in-progress: false
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: github-pages
+      url: https://quantumrooster.github.io/HWM-Updates/
+    steps:
+      - name: Validate existing build and allow longer Pages file sync
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id }}
+          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+        with:
+          script: |
+            if (context.repo.owner !== 'Quantumrooster' || context.repo.repo !== 'HWM-Updates' || context.ref !== 'refs/heads/main') {
+              throw new Error('This publisher is restricted to the production feed repository and main branch.');
+            }
+            const rawRun = process.env.ARTIFACT_RUN_ID || '';
+            const expectedSha = process.env.EXPECTED_SOURCE_SHA || '';
+            if (!/^\d+$/.test(rawRun) || !/^[a-f0-9]{40}$/.test(expectedSha)) throw new Error('Invalid artifact identity.');
+            const repo = context.repo;
+            const runId = Number(rawRun);
+            const {data: run} = await github.rest.actions.getWorkflowRun({...repo, run_id: runId});
+            const {data: workflow} = await github.rest.actions.getWorkflow({...repo, workflow_id: 'pages.yml'});
+            if (run.workflow_id !== workflow.id || run.head_branch !== 'main' || run.head_sha !== expectedSha || run.status !== 'completed') {
+              throw new Error('Artifact run does not match the reviewed Pages source.');
+            }
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {...repo, run_id: runId});
+            if (!jobs.some(job => job.name === 'build' && job.conclusion === 'success')) throw new Error('Pages build and package validation did not pass.');
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {...repo, run_id: runId});
+            const matches = artifacts.filter(a => a.name === 'github-pages' && !a.expired);
+            if (matches.length !== 1 || matches[0].workflow_run?.head_sha !== expectedSha) throw new Error('Expected exactly one immutable matching Pages artifact.');
+            const artifact = matches[0];
+            if (!artifact.size_in_bytes || artifact.size_in_bytes >= 10 * 1024 * 1024 * 1024) throw new Error('Invalid or unsupported artifact size.');
+            core.info(`Reusing validated artifact ${artifact.id}, source ${expectedSha}, bytes ${artifact.size_in_bytes}. No rebuild or content changes.`);
+            const idToken = await core.getIDToken();
+            core.setSecret(idToken);
+            const {data: deployment} = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
+              ...repo, artifact_id: artifact.id, pages_build_version: expectedSha, oidc_token: idToken
+            });
+            const deploymentId = deployment.id || deployment.status_url?.split('/').pop() || expectedSha;
+            const deadline = Date.now() + 30 * 60 * 1000;
+            const terminal = new Set(['deployment_failed', 'deployment_perms_error', 'deployment_content_failed', 'deployment_cancelled', 'deployment_lost']);
+            let succeeded = false;
+            let last = '';
+            let errors = 0;
+            try {
+              while (Date.now() < deadline) {
+                await new Promise(resolve => setTimeout(resolve, 15000));
+                let status;
+                try {
+                  const response = await github.request('GET /repos/{owner}/{repo}/pages/deployments/{deploymentId}', {...repo, deploymentId});
+                  status = response.data.status;
+                  errors = 0;
+                } catch (error) {
+                  if (++errors >= 5) throw error;
+                  core.warning(`Temporary Pages status request error ${errors}/5.`);
+                  continue;
+                }
+                if (status !== last) { core.info(`Pages status: ${status}`); last = status; }
+                if (status === 'succeed') { succeeded = true; core.info('Pages publication completed.'); break; }
+                if (terminal.has(status)) throw new Error(`Pages publication failed: ${status}`);
+              }
+              if (!succeeded) throw new Error('Pages did not complete within the 30-minute publishing allowance.');
+            } finally {
+              if (!succeeded) {
+                try { await github.request('POST /repos/{owner}/{repo}/pages/deployments/{deploymentId}/cancel', {...repo, deploymentId}); }
+                catch { core.warning('Could not confirm cancellation; review the Pages deployment before another attempt.'); }
+              }
+            }
