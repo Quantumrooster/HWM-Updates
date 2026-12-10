@@ -14,7 +14,7 @@
     "hcsAutomationVersion": ""
   },
   "package": {
-    "url": "https://quantumrooster.github.io/HWM-Updates/managed-v2/stable/Headline-HWM-0.2.5.50.zip",
+    "url": "https://github.com/Quantumrooster/HWM-Updates/releases/download/hwm-canary-0.2.5.50/Headline-HWM-0.2.5.50-canary.zip",
     "sha256": "F33BF1CD7DAB2267EC98D8E2422437A25E81D084BEED1B3721E6DE57ECE6247F",
     "sizeBytes": 99493640
   },
